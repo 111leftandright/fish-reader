@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摸鱼小说阅读器</title>
+    <style>
+        /* 跟随系统主题 */
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #e0e0e0;
+            --btn-bg: #f0f0f0;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1e1e1e;
+                --text-color: #e0e0e0;
+                --border-color: #444444;
+                --btn-bg: #333333;
+            }
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: "Microsoft YaHei", sans-serif;
+            line-height: 1.8;
+            transition: all 0.3s;
+        }
+        #reader-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        button, input {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--btn-bg);
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        #content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            min-height: 400px;
+            max-height: 70vh;
+            overflow-y: auto;
+            font-size: 16px;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="reader-container">
+        <div class="toolbar">
+            <input type="file" id="txt-input" accept=".txt">
+            <button id="font-small">字体-</button>
+            <button id="font-large">字体+</button>
+            <span style="font-size: 12px; opacity: 0.7;">💡 按 F10 一键隐藏/显示阅读器</span>
+        </div>
+        <div id="content" placeholder="点击上方按钮导入 TXT 小说开始阅读..."></div>
+    </div>
+
+    <script>
+        // 元素获取
+        const container = document.getElementById('reader-container');
+        const txtInput = document.getElementById('txt-input');
+        const contentEl = document.getElementById('content');
+        const fontSmall = document.getElementById('font-small');
+        const fontLarge = document.getElementById('font-large');
+
+        // 状态变量
+        let fontSize = 16;
+        let isHidden = false;
+
+        // 1. 导入 TXT 文件
+        txtInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const text = event.target.result;
+                contentEl.textContent = text;
+                // 保存进度
+                localStorage.setItem('novelContent', text);
+                localStorage.setItem('novelScrollTop', 0);
+                contentEl.scrollTop = 0;
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        // 2. 字体大小调整
+        fontSmall.addEventListener('click', () => {
+            if (fontSize > 12) {
+                fontSize -= 2;
+                contentEl.style.fontSize = fontSize + 'px';
+                localStorage.setItem('novelFontSize', fontSize);
+            }
+        });
+        fontLarge.addEventListener('click', () => {
+            if (fontSize < 28) {
+                fontSize += 2;
+                contentEl.style.fontSize = fontSize + 'px';
+                localStorage.setItem('novelFontSize', fontSize);
+            }
+        });
+
+        // 3. 老板键 F10 隐藏/显示
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F10') {
+                e.preventDefault();
+                isHidden = !isHidden;
+                container.classList.toggle('hidden', isHidden);
+            }
+        });
+
+        // 4. 恢复阅读状态（刷新/重新打开时）
+        window.addEventListener('load', () => {
+            const savedContent = localStorage.getItem('novelContent');
+            const savedFontSize = localStorage.getItem('novelFontSize');
+            const savedScrollTop = localStorage.getItem('novelScrollTop');
+            
+            if (savedContent) {
+                contentEl.textContent = savedContent;
+            }
+            if (savedFontSize) {
+                fontSize = parseInt(savedFontSize);
+                contentEl.style.fontSize = fontSize + 'px';
+            }
+            if (savedScrollTop) {
+                setTimeout(() => {
+                    contentEl.scrollTop = parseInt(savedScrollTop);
+                }, 100);
+            }
+        });
+
+        // 5. 保存滚动进度
+        contentEl.addEventListener('scroll', () => {
+            localStorage.setItem('novelScrollTop', contentEl.scrollTop);
+        });
+    </script>
+</body>
+</html>
